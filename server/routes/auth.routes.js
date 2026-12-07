@@ -12,6 +12,7 @@ const signinLimiter = rateLimit({
   limit: Number(process.env.SIGNIN_RATE_LIMIT) || 10,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skipSuccessfulRequests: true, // only failed attempts count, so normal use never locks anyone out
   message: { error: 'Too many sign-in attempts. Please try again in 15 minutes.' }
 })
 

@@ -24,7 +24,7 @@ const signin = async (req, res) => {
     const token = jwt.sign({ _id: user._id, role: user.role }, config.jwtSecret, {
       expiresIn: config.jwtExpiresIn
     })
-    res.cookie('t', token, { httpOnly: true, sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 })
+    res.cookie('t', token, { httpOnly: true, sameSite: 'lax', secure: config.env === 'production', maxAge: 24 * 60 * 60 * 1000 })
 
     return res.json({
       token,

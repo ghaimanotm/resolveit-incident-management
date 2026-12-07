@@ -115,4 +115,38 @@ const remove = async (req, res) => {
   }
 }
 
-export default { create, list, incidentByID, canAccess, read, update, remove }
+// PUBLIC STATS - GET /api/stats (no sign-in needed; used by the landing page)
+// Returns only counts and the titles of recently resolved incidents.
+// No names, emails, descriptions or locations are exposed.
+const stats = async (req, res) => {
+  try {
+    const [byStatus, byCategory, recentlyResolved] = await Promise.all([
+      Incident.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Incident.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }]),
+      Incident.find({ status: { $in: ['Resolved', 'Closed'] } })
+        .select('title category priority updated')
+        .sort({ updated: -1 })
+        .limit(5)
+        .lean()
+    ])
+    const toObject = (rows) => Object.fromEntries(rows.map((r) => [r._id, r.count]))
+    const status = toObject(byStatus)
+    const total = Object.values(status).reduce((a, b) => a + b, 0)
+    const resolved = (status.Resolved || 0) + (status.Closed || 0)
+    return res.json({
+      total,
+      open: status.Open || 0,
+      inProgress: status['In Progress'] || 0,
+      resolved,
+      resolutionRate: total ? Math.round((resolved / total) * 100) : 0,
+      byCategory: toObject(byCategory),
+      recentlyResolved: recentlyResolved.map((i) => ({
+        _id: i._id, title: i.title, category: i.category, priority: i.priority, updated: i.updated
+      }))
+    })
+  } catch (err) {
+    return res.status(400).json({ error: errorHandler.getErrorMessage(err) })
+  }
+}
+
+export default { create, list, incidentByID, canAccess, read, update, remove, stats }

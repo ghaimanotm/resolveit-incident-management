@@ -11,5 +11,12 @@ const proxy = {
 export default defineConfig({
   plugins: [react()],
   server: { port: 5173, proxy },
-  preview: { port: 4173, proxy }
+  preview: { port: 4173, proxy },
+  // Unit tests (Vitest + React Testing Library) run in a simulated browser (jsdom)
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.js',
+    include: ['src/**/*.test.{js,jsx}']
+  }
 })

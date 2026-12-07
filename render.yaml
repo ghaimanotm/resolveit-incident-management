@@ -1,0 +1,28 @@
+# Render Blueprint: one web service runs the Express API and serves the
+# built React app. Render redeploys automatically on every push to main
+# (continuous deployment). Secret values are entered in the Render dashboard.
+services:
+  - type: web
+    name: resolveit
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: CYPRESS_INSTALL_BINARY
+        value: "0"      # Cypress is only for local E2E tests; skip its download on the server
+      - key: MONGODB_URI
+        sync: false          # paste the MongoDB Atlas connection string in the dashboard
+      - key: JWT_SECRET
+        generateValue: true  # Render creates a long random secret
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CLIENT_URL
+        sync: false          # the Render URL, e.g. https://resolveit.onrender.com

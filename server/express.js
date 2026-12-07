@@ -1,4 +1,7 @@
 // Express app: middleware + routes + error handling (exported for tests)
+import path from 'node:path'
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import compress from 'compression'
@@ -12,6 +15,10 @@ import incidentRoutes from './routes/incident.routes.js'
 
 const app = express()
 
+// On a cloud host the app sits behind a proxy (needed for correct client IPs
+// in the sign-in rate limiter and for secure cookies)
+if (config.env === 'production') app.set('trust proxy', 1)
+
 // Parse JSON / form bodies (max 10 kb), cookies, block NoSQL injection,
 // compress responses, set secure headers, allow the React client (CORS)
 app.use(express.json({ limit: '10kb' }))
@@ -22,15 +29,37 @@ app.use(compress())
 app.use(helmet())
 app.use(cors({ origin: config.clientUrl, credentials: true }))
 
-// Health check / welcome route
-app.get('/', (req, res) => {
-  res.json({ message: 'Welcome to the ResolveIT Incident Management API' })
+// Health check used by the cloud host and for quick manual checks
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'ResolveIT API', time: new Date().toISOString() })
 })
+
+// In production the same server also serves the built React app
+// (client/dist), so the site and the API share one URL and one deployment.
+const clientDist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'dist')
+const serveClient = config.env === 'production' && fs.existsSync(path.join(clientDist, 'index.html'))
+
+if (!serveClient) {
+  // Development / tests: the root route is a simple welcome message
+  app.get('/', (req, res) => {
+    res.json({ message: 'Welcome to the ResolveIT Incident Management API' })
+  })
+}
 
 // Mount routes
 app.use('/', authRoutes)
 app.use('/', userRoutes)
 app.use('/', incidentRoutes)
+
+if (serveClient) {
+  // Hashed build files (JS/CSS) never change, so browsers may cache them for a year
+  app.use('/assets', express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }))
+  app.use(express.static(clientDist, { maxAge: '1h' }))
+  // Any other GET that is not an API route returns the React app (client-side routing)
+  app.get(/^(?!\/(api|auth)\/).*/, (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'))
+  })
+}
 
 // Unknown route
 app.use((req, res) => {
