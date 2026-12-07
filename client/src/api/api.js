@@ -32,6 +32,9 @@ export const readUser = (id) => request(`/api/users/${id}`)
 export const updateUser = (id, user) => request(`/api/users/${id}`, { method: 'PUT', body: user })
 export const removeUser = (id) => request(`/api/users/${id}`, { method: 'DELETE' })
 
+// Public landing-page data (no sign-in needed)
+export const getStats = () => request('/api/stats')
+
 // Incidents
 export const listIncidents = (filters = {}) => {
   const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString()

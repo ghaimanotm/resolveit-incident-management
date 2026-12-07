@@ -230,3 +230,28 @@ describe('Security best practices', () => {
     assert.equal(last.status, 429)
   })
 })
+
+describe('Part 2: public landing-page data and health check', () => {
+  test('GET /api/stats works without sign-in and returns counts', async () => {
+    const res = await request(app).get('/api/stats')
+    assert.equal(res.status, 200)
+    for (const key of ['total', 'open', 'inProgress', 'resolved', 'resolutionRate', 'byCategory', 'recentlyResolved']) {
+      assert.ok(key in res.body, `missing ${key}`)
+    }
+    assert.equal(typeof res.body.total, 'number')
+  })
+
+  test('GET /api/stats never exposes personal data', async () => {
+    const res = await request(app).get('/api/stats')
+    const text = JSON.stringify(res.body)
+    for (const secret of ['email', 'reportedBy', 'description', 'location', 'hashed_password', alice.email]) {
+      assert.equal(text.includes(secret), false, `stats leaked "${secret}"`)
+    }
+  })
+
+  test('GET /api/health reports the service is up', async () => {
+    const res = await request(app).get('/api/health')
+    assert.equal(res.status, 200)
+    assert.equal(res.body.status, 'ok')
+  })
+})

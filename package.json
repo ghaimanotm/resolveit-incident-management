@@ -1,19 +1,23 @@
 {
   "name": "resolveit-incident-api",
-  "version": "1.0.0",
-  "description": "COMP229 Project Part 1 - ResolveIT Incident Management backend (Express, Node.js, MongoDB, MVC, JWT auth)",
+  "version": "2.0.0",
+  "description": "COMP229 Project Part 2 - ResolveIT Incident Management (MERN: Express, Node.js, MongoDB, React; JWT auth; deployed to Render + MongoDB Atlas)",
   "type": "module",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
     "dev": "nodemon server/server.js",
     "seed": "node scripts/seedAdmin.js",
-    "test": "node --test --test-concurrency=1 --test-reporter=spec tests/api.test.js"
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec tests/api.test.js",
+    "test:client": "npm test --prefix client",
+    "cy:open": "cypress open",
+    "cy:run": "cypress run"
   },
   "author": "Haimanot Moges",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
     "compression": "^1.8.2",
@@ -28,6 +32,7 @@
     "mongoose": "^8.24.9"
   },
   "devDependencies": {
+    "cypress": "^14.5.4",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"
   }

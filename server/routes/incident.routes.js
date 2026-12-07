@@ -4,11 +4,14 @@
 //   GET    /api/incidents/:incidentId    read one   (reporter or admin)
 //   PUT    /api/incidents/:incidentId    update     (reporter or admin)
 //   DELETE /api/incidents/:incidentId    delete     (reporter or admin)
+//   GET    /api/stats                    public counts for the landing page
 import express from 'express'
 import incidentCtrl from '../controllers/incident.controller.js'
 import authCtrl from '../controllers/auth.controller.js'
 
 const router = express.Router()
+
+router.route('/api/stats').get(incidentCtrl.stats)
 
 router.route('/api/incidents')
   .post(authCtrl.requireSignin, incidentCtrl.create)
